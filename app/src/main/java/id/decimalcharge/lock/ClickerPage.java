@@ -93,7 +93,7 @@ class ClickerPage extends Page {
 
         cfg.addView(labeled("Durasi tekan (ms)", "1 sampai 5000. Makin besar makin lama jari menahan.",
             ClickerConfig.hold(a), 1, 5000, v -> ClickerConfig.setHold(a, v)));
-        cfg.addView(labeled("Interval (ms)", "10 sampai 600000. Jeda sebelum sentuhan berikutnya.",
+        cfg.addView(labeled("Interval (ms)", "10 sampai 600000. Berlaku untuk semua titik. Untuk beda tiap titik, buka panel melayang lalu ketuk ikon gerigi kuning (mengubah ini menyamakan semua titik).",
             ClickerConfig.interval(a), 10, 600000, v -> ClickerConfig.setInterval(a, v)));
         cfg.addView(labeled("Jumlah pengulangan", "0 berarti tanpa batas sampai Anda menekan Berhenti.",
             ClickerConfig.repeat(a), 0, 999999, v -> ClickerConfig.setRepeat(a, v)));

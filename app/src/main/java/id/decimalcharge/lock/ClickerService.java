@@ -11,6 +11,7 @@ import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -46,6 +47,7 @@ public class ClickerService extends AccessibilityService {
     private boolean overlayShown = false;
     private boolean editMode = true;
     private int seqIdx = 0, failures = 0;
+    private final long[] due = new long[ClickerConfig.MAX];
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
@@ -166,6 +168,7 @@ public class ClickerService extends AccessibilityService {
             addMarker(before);
             if (markers.size() == before) break;
         }
+        if (control != null) control.rebuildIv();
         updateControl();
     }
 
@@ -193,6 +196,7 @@ public class ClickerService extends AccessibilityService {
         }
         failures = 0;
         lastError = "";
+        for (int i = 0; i < due.length; i++) due[i] = 0;
         state = RUNNING;
         editMode = false;
         refreshFlags();
@@ -235,60 +239,82 @@ public class ClickerService extends AccessibilityService {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (state != RUNNING) return;
-            final int n = ClickerConfig.count(ClickerService.this);
-            final int hold = ClickerConfig.hold(ClickerService.this);
-            final int interval = ClickerConfig.interval(ClickerService.this);
-            final int repeat = ClickerConfig.repeat(ClickerService.this);
-            final boolean sim = ClickerConfig.simultaneous(ClickerService.this);
+            final ClickerService me = ClickerService.this;
+            final int n = ClickerConfig.count(me);
+            final int hold = ClickerConfig.hold(me);
+            final int repeat = ClickerConfig.repeat(me);
+            final boolean sim = ClickerConfig.simultaneous(me);
             if (repeat > 0 && cycles >= repeat) {
                 stop();
                 return;
             }
+            final long now = SystemClock.uptimeMillis();
+            final int[] fired = new int[ClickerConfig.MAX];
+            int fc = 0;
             GestureDescription.Builder b = new GestureDescription.Builder();
-            final int pulseIdx;
             try {
                 if (sim) {
-                    for (int i = 0; i < n; i++) b.addStroke(stroke(i, hold));
-                    pulseIdx = -1;
+                    // Tiap titik punya jadwal sendiri: hanya titik yang sudah waktunya yang ditekan.
+                    long next = Long.MAX_VALUE;
+                    for (int i = 0; i < n; i++) {
+                        if (due[i] <= now) fired[fc++] = i;
+                        else next = Math.min(next, due[i]);
+                    }
+                    if (fc == 0) {
+                        h.postDelayed(this, Math.max(1, next - now));
+                        return;
+                    }
+                    for (int k = 0; k < fc; k++) b.addStroke(stroke(fired[k], hold));
                 } else {
                     if (seqIdx >= n) seqIdx = 0;
+                    fired[fc++] = seqIdx;
                     b.addStroke(stroke(seqIdx, hold));
-                    pulseIdx = seqIdx;
                 }
             } catch (Throwable t) {
                 fail("Gagal membuat sentuhan: " + t.getMessage());
                 return;
             }
-            boolean ok = ClickerService.this.dispatchGesture(b.build(), new AccessibilityService.GestureResultCallback() {
+            final int firedCount = fc;
+            boolean ok = me.dispatchGesture(b.build(), new AccessibilityService.GestureResultCallback() {
                 @Override public void onCompleted(GestureDescription g) {
                     failures = 0;
                     if (state != RUNNING) return;
+                    long t = SystemClock.uptimeMillis();
+                    int cnt = ClickerConfig.count(me);
                     if (sim) {
                         cycles++;
+                        for (int k = 0; k < firedCount; k++) due[fired[k]] = t + ClickerConfig.intervalAt(me, fired[k]);
+                        long next = Long.MAX_VALUE;
+                        for (int i = 0; i < cnt; i++) next = Math.min(next, due[i]);
+                        updateControl();
+                        h.postDelayed(tick, Math.max(1, next == Long.MAX_VALUE ? 1 : next - t));
                     } else {
+                        int tapped = fired[0];
                         seqIdx++;
-                        if (seqIdx >= n) {
+                        if (seqIdx >= cnt) {
                             seqIdx = 0;
                             cycles++;
                         }
+                        updateControl();
+                        h.postDelayed(tick, Math.max(1, ClickerConfig.intervalAt(me, tapped)));
                     }
-                    updateControl();
-                    h.postDelayed(tick, Math.max(1, interval));
                 }
 
                 @Override public void onCancelled(GestureDescription g) {
                     failures++;
                     if (failures >= 5) fail("Sentuhan dibatalkan berulang kali");
-                    else if (state == RUNNING) h.postDelayed(tick, Math.max(interval, 100));
+                    else if (state == RUNNING) h.postDelayed(tick, Math.max(ClickerConfig.interval(me), 100));
                 }
             }, null);
             if (!ok) {
                 failures++;
                 if (failures >= 5) fail("Sistem menolak sentuhan");
-                else h.postDelayed(tick, Math.max(interval, 100));
+                else h.postDelayed(tick, Math.max(ClickerConfig.interval(me), 100));
             } else {
                 for (Marker m : markers) {
-                    if (pulseIdx < 0 || m.idx == pulseIdx) m.pulse();
+                    for (int k = 0; k < firedCount; k++) {
+                        if (m.idx == fired[k]) { m.pulse(); break; }
+                    }
                 }
             }
         }
@@ -360,6 +386,8 @@ public class ClickerService extends AccessibilityService {
     private class Control extends LinearLayout {
         private final IconView play, pause, edit;
         private final TextView status;
+        private final LinearLayout ivBox;
+        private boolean ivOpen = false;
 
         Control(Context c) {
             super(c);
@@ -426,6 +454,14 @@ public class ClickerService extends AccessibilityService {
             });
             row.addView(mb, cp());
 
+            FrameLayout gb = circle();
+            gb.addView(new IconView(c, IconView.GEAR, 0xFFFFC107), center(dp(20)));
+            gb.setOnClickListener(v -> {
+                ivOpen = !ivOpen;
+                rebuildIv();
+            });
+            row.addView(gb, cp());
+
             FrameLayout xb = circle();
             xb.addView(new IconView(c, IconView.CLOSE, 0xFF9AA5AB), center(dp(18)));
             xb.setOnClickListener(v -> {
@@ -440,6 +476,10 @@ public class ClickerService extends AccessibilityService {
             status.setTextColor(0xFFA9B8D8);
             status.setPadding(dp(4), dp(2), 0, 0);
             addView(status);
+            ivBox = new LinearLayout(c);
+            ivBox.setOrientation(VERTICAL);
+            ivBox.setVisibility(View.GONE);
+            addView(ivBox);
 
             final float[] st = new float[4];
             grip.setOnTouchListener((v, e) -> {
@@ -476,13 +516,76 @@ public class ClickerService extends AccessibilityService {
         }
 
         private LinearLayout.LayoutParams cp() {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(38), dp(38));
-            l.setMargins(dp(3), 0, dp(3), 0);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(dp(34), dp(34));
+            l.setMargins(dp(2), 0, dp(2), 0);
             return l;
         }
 
         private FrameLayout.LayoutParams center(int s) {
             return new FrameLayout.LayoutParams(s, s, Gravity.CENTER);
+        }
+
+        /** Panel kecepatan tiap titik: jeda (ms) sebelum titik itu ditekan lagi. */
+        void rebuildIv() {
+            ivBox.removeAllViews();
+            ivBox.setVisibility(ivOpen ? View.VISIBLE : View.GONE);
+            if (!ivOpen) return;
+            Context c = getContext();
+            TextView head = new TextView(c);
+            head.setText("Jeda tiap titik (ms)");
+            head.setTextSize(11);
+            head.setTextColor(0xFFA9B8D8);
+            head.setPadding(dp(4), dp(8), 0, dp(2));
+            ivBox.addView(head);
+            int n = ClickerConfig.count(ClickerService.this);
+            for (int i = 0; i < n; i++) ivBox.addView(ivRow(c, i));
+        }
+
+        private int stepFor(int ref) {
+            if (ref < 100) return 10;
+            if (ref < 1000) return 50;
+            if (ref < 5000) return 100;
+            return 500;
+        }
+
+        private View ivRow(Context c, final int i) {
+            LinearLayout r = new LinearLayout(c);
+            r.setOrientation(HORIZONTAL);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, dp(3), 0, dp(3));
+            TextView lb = new TextView(c);
+            lb.setText("Titik " + (i + 1));
+            lb.setTextSize(13);
+            lb.setTextColor(0xFFFFFFFF);
+            lb.setPadding(dp(4), 0, 0, 0);
+            r.addView(lb, new LinearLayout.LayoutParams(dp(62), LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            final TextView val = new TextView(c);
+            val.setTextSize(14);
+            val.setTextColor(0xFFFFFFFF);
+            val.setGravity(Gravity.CENTER);
+            val.setText(ClickerConfig.intervalAt(ClickerService.this, i) + " ms");
+
+            FrameLayout m = circle();
+            m.addView(new IconView(c, IconView.MINUS, 0xFFFFFFFF), center(dp(18)));
+            m.setOnClickListener(v -> {
+                int cur = ClickerConfig.intervalAt(ClickerService.this, i);
+                int nv = Math.max(10, cur - stepFor(cur - 1));
+                ClickerConfig.setIntervalAt(ClickerService.this, i, nv);
+                val.setText(nv + " ms");
+            });
+            r.addView(m, new LinearLayout.LayoutParams(dp(32), dp(32)));
+            r.addView(val, new LinearLayout.LayoutParams(dp(76), LinearLayout.LayoutParams.WRAP_CONTENT));
+            FrameLayout p = circle();
+            p.addView(new IconView(c, IconView.PLUS, 0xFFFFFFFF), center(dp(18)));
+            p.setOnClickListener(v -> {
+                int cur = ClickerConfig.intervalAt(ClickerService.this, i);
+                int nv = Math.min(600000, cur + stepFor(cur));
+                ClickerConfig.setIntervalAt(ClickerService.this, i, nv);
+                val.setText(nv + " ms");
+            });
+            r.addView(p, new LinearLayout.LayoutParams(dp(32), dp(32)));
+            return r;
         }
 
         void refresh() {

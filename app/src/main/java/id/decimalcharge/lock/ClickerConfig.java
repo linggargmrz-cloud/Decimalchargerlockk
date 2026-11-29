@@ -22,7 +22,23 @@ final class ClickerConfig {
 
     static int interval(Context c) { return Math.max(10, Math.min(600000, sp(c).getInt("interval", 500))); }
 
-    static void setInterval(Context c, int v) { sp(c).edit().putInt("interval", Math.max(10, Math.min(600000, v))).commit(); }
+    // Mengubah interval umum menyamakan semua titik (menghapus pengaturan per titik).
+    static void setInterval(Context c, int v) {
+        SharedPreferences.Editor e = sp(c).edit();
+        e.putInt("interval", Math.max(10, Math.min(600000, v)));
+        for (int i = 0; i < MAX; i++) e.remove("iv" + i);
+        e.commit();
+    }
+
+    // Interval khusus titik ke-i. Jika belum diatur, memakai interval umum.
+    static int intervalAt(Context c, int i) {
+        int v = sp(c).getInt("iv" + i, -1);
+        return v < 10 ? interval(c) : Math.min(600000, v);
+    }
+
+    static void setIntervalAt(Context c, int i, int v) {
+        sp(c).edit().putInt("iv" + i, Math.max(10, Math.min(600000, v))).commit();
+    }
 
     // 0 = tanpa batas
     static int repeat(Context c) { return Math.max(0, Math.min(999999, sp(c).getInt("repeat", 0))); }
