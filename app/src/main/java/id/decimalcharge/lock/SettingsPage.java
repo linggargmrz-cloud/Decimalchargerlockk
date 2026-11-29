@@ -31,7 +31,7 @@ class SettingsPage extends Page {
             try { a.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
             catch (Exception e) { a.openAppInfo(); }
         });
-        Row miui = row(perm, "MIUI: layar kunci dan pop-up", "Aktifkan \"Tampilkan di layar kunci\", \"Tampilkan jendela pop-up saat berjalan di latar belakang\", dan Autostart.", "Buka Pengaturan Aplikasi", IconView.GEAR, false, v -> a.openAppInfo());
+        Row miui = row(perm, "MIUI: layar kunci dan pop-up", "Aktifkan \"Tampilkan di layar kunci\", \"Tampilkan jendela pop-up saat berjalan di latar belakang\", dan nyalakan Autostart untuk L-CORE (tanpa ini layanan mati setelah restart atau update).", "Buka Autostart", IconView.GEAR, false, v -> a.openAutostart());
         chip(miui.chip, "Cek manual", GRAY);
         root.addView(perm);
 

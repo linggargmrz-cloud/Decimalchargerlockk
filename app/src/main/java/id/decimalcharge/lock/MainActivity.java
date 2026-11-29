@@ -101,7 +101,34 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
-    @Override protected void onResume() { super.onResume(); handler.post(ticker); }
+    @Override protected void onResume() {
+        super.onResume();
+        restoreServices();
+        handler.post(ticker);
+    }
+
+    /** Menyalakan lagi layanan yang seharusnya aktif (mis. mati setelah update atau dimatikan MIUI). */
+    private void restoreServices() {
+        try {
+            if (prefs.getBoolean("auto", true) && !running()) {
+                startForegroundService(new Intent(this, ChargeService.class));
+            }
+            if (prefs.getBoolean("quota", false) && QuotaHelper.hasAccess(this) && !QuotaService.running) {
+                startForegroundService(new Intent(this, QuotaService.class));
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** Membuka daftar Autostart MIUI; jika tidak ada, membuka Info Aplikasi. */
+    void openAutostart() {
+        try {
+            Intent i = new Intent();
+            i.setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity");
+            startActivity(i);
+        } catch (Throwable t) {
+            openAppInfo();
+        }
+    }
     @Override protected void onPause() { handler.removeCallbacks(ticker); super.onPause(); }
 
     String versionString() {

@@ -1,5 +1,6 @@
 package id.decimalcharge.lock;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -9,6 +10,7 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 
 public class QuotaService extends Service {
     static volatile boolean running = false;
@@ -59,6 +61,19 @@ public class QuotaService extends Service {
     }
 
     @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
+
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        try {
+            if (getSharedPreferences("app", MODE_PRIVATE).getBoolean("quota", false)) {
+                PendingIntent pi = PendingIntent.getForegroundService(getApplicationContext(), 4,
+                    new Intent(getApplicationContext(), QuotaService.class),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
+                getSystemService(AlarmManager.class).set(AlarmManager.ELAPSED_REALTIME,
+                    SystemClock.elapsedRealtime() + 1500, pi);
+            }
+        } catch (Exception ignored) { }
+        super.onTaskRemoved(rootIntent);
+    }
 
     @Override public void onDestroy() {
         running = false;
