@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="sharedpref" path="app.xml"/>
+    <include domain="sharedpref" path="clk.xml"/>
+    <include domain="sharedpref" path="rot.xml"/>
+    <include domain="sharedpref" path="cal.xml"/>
+    <include domain="file" path="templog.csv"/>
+</full-backup-content>
