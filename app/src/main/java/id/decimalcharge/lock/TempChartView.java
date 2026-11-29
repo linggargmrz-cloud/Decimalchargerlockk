@@ -42,6 +42,10 @@ public class TempChartView extends View {
     private double yMinT, yMaxT, stepT, bMin, bMax;
     private int nGrid;
 
+    // Geometri garis baterai yang diperhalus (dipakai juga untuk titik saat disentuh)
+    private final List<float[]> sm = new ArrayList<>();   // {xAwal, xAkhir, xTengah, y}
+    private final List<Boolean> smLink = new ArrayList<>();
+
     private final Paint grid = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ref = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -146,6 +150,8 @@ public class TempChartView extends View {
     private void drawBattery(Canvas cv, float[] end) {
         end[0] = -1;
         end[1] = -1;
+        sm.clear();
+        smLink.clear();
         List<Run> runs = new ArrayList<>();
         Run cur = null;
         long lastT = 0;
@@ -173,6 +179,8 @@ public class TempChartView extends View {
             batP.setColor(r.chg ? B_GREEN : (r.level10 < 200 ? B_ORANGE : B_BLUE));
             boolean linkPrev = i > 0 && r.a - runs.get(i - 1).b <= GAP_MS;
             boolean linkNext = i < n - 1 && runs.get(i + 1).a - r.b <= GAP_MS;
+            sm.add(new float[]{xa, xb, xm, y});
+            smLink.add(linkPrev);
             if (!linkPrev && xm > xa) cv.drawLine(xa, y, xm, y, batP);
             if (linkPrev) {
                 Run p = runs.get(i - 1);
@@ -191,6 +199,28 @@ public class TempChartView extends View {
         end[1] = lastY;
     }
 
+    // Tinggi garis baterai (yang tampak di layar) pada posisi x, mengikuti garis yang sama persis.
+    private float smoothY(float x, float fallback) {
+        int n = sm.size();
+        if (n == 0) return fallback;
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            if (x >= sm.get(i)[0]) k = i;
+        }
+        float[] r = sm.get(k);
+        if (x >= r[2] && k + 1 < n && smLink.get(k + 1)) {
+            float[] q = sm.get(k + 1);
+            float f = (x - r[2]) / Math.max(1e-3f, q[2] - r[2]);
+            return r[3] + (q[3] - r[3]) * Math.max(0f, Math.min(1f, f));
+        }
+        if (x < r[2] && k > 0 && smLink.get(k)) {
+            float[] p0 = sm.get(k - 1);
+            float f = (x - p0[2]) / Math.max(1e-3f, r[2] - p0[2]);
+            return p0[3] + (r[3] - p0[3]) * Math.max(0f, Math.min(1f, f));
+        }
+        return r[3];
+    }
+
     @Override protected void onDraw(Canvas cv) {
         float w = getWidth(), h = getHeight();
         pl = dp(44);
@@ -202,11 +232,12 @@ public class TempChartView extends View {
         if (pw <= 0 || ph <= 0) return;
 
         // Jendela waktu menyesuaikan data supaya grafik lebar
-        long a = reqFrom;
-        if (!data.isEmpty()) {
-            long f = data.get(0).t;
-            if (f > a) a = f;
+        long first = Long.MAX_VALUE;
+        for (TempLog.Sample s : data) {
+            if (s.t >= reqFrom && s.t <= reqTo && s.t < first) first = s.t;
         }
+        long a = reqFrom;
+        if (first != Long.MAX_VALUE && first > a) a = first;
         long b = reqTo;
         if (b - a < 180000L) a = b - 180000L;
         t0 = a;
@@ -274,10 +305,10 @@ public class TempChartView extends View {
             if (span / s <= 5) { step = s; break; }
         }
         long off = TimeZone.getDefault().getOffset(t0);
-        long first = ((t0 + off + step - 1) / step) * step - off;
+        long firstTick = ((t0 + off + step - 1) / step) * step - off;
         txt.setTextAlign(Paint.Align.LEFT);
         txt.setColor(0xFF9AA5AB);
-        long tk = first;
+        long tk = firstTick;
         for (int g = 0; tk <= t1 && g < 12; g++) {
             long local = tk + off;
             String lb = (step >= 86400000L || local % 86400000L == 0)
@@ -289,6 +320,8 @@ public class TempChartView extends View {
         }
 
         if (n == 0) {
+            sm.clear();
+            smLink.clear();
             txt.setTextAlign(Paint.Align.CENTER);
             txt.setTextSize(dp(13));
             txt.setColor(0xFF59646A);
@@ -351,15 +384,6 @@ public class TempChartView extends View {
             }
         }
 
-        // Keterangan kecil bahwa garis baterai diperhalus
-        if (touchX < 0) {
-            txt.setTextAlign(Paint.Align.LEFT);
-            txt.setTextSize(dp(10));
-            txt.setColor(0xFF59646A);
-            cv.drawText("garis baterai diperhalus", pl, dp(22), txt);
-            txt.setTextSize(dp(11));
-        }
-
         // Sentuhan: jam, suhu, persen baterai (angka asli yang tercatat)
         if (touchX >= 0) {
             TempLog.Sample near = null;
@@ -371,7 +395,9 @@ public class TempChartView extends View {
                 if (d < best) { best = d; near = s; nx = x; }
             }
             if (near != null) {
-                float ny = yT(near.temp / 10.0), nyb = yB(near.level10 / 10.0);
+                float ny = yT(near.temp / 10.0);
+                // titik baterai diletakkan tepat di atas garis yang digambar
+                float nyb = smoothY(nx, yB(near.level10 / 10.0));
                 grid.setColor(0xFF9AA5AB);
                 cv.drawLine(nx, pt, nx, pt + ph, grid);
                 grid.setColor(0xFF2A3036);
@@ -420,4 +446,4 @@ public class TempChartView extends View {
                 return true;
         }
     }
-                }
+}

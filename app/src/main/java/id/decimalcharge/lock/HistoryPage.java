@@ -245,7 +245,12 @@ class HistoryPage extends Page {
         }
         if (cnt == 0 || smx == null || smn == null) {
             tTrend.setText("Tren: belum ada data");
-            tStats.setText("Belum ada data. Pastikan Layar Decimal aktif, lalu tunggu beberapa menit.");
+            long lt = TempLog.lastTime(a);
+            String info = lt > 0
+                ? "Catatan terakhir: " + fmtDm.format(new Date(lt)) + " (" + TempLog.count(a) + " catatan tersimpan)."
+                : "Belum ada catatan sama sekali.";
+            tStats.setText("Belum ada data pada periode ini. " + info
+                + " Pastikan Layar Decimal aktif, lalu tunggu beberapa menit.");
             tRises.setText("-");
             return;
         }
@@ -265,7 +270,8 @@ class HistoryPage extends Page {
 
         tStats.setText("Tertinggi " + f1(mx) + " °C (" + tf.format(new Date(smx.t)) + ", baterai " + TempLog.pct(smx.level10) + ")\n"
             + "Terendah " + f1(mn) + " °C (" + tf.format(new Date(smn.t)) + ", baterai " + TempLog.pct(smn.level10) + ")\n"
-            + "Rata-rata " + f1(sum / cnt) + " °C dari " + cnt + " catatan");
+            + "Rata-rata " + f1(sum / cnt) + " °C dari " + cnt + " catatan\n"
+            + "Catatan terakhir " + fmtHm.format(new Date(lastS.t)));
         if (ev.isEmpty()) {
             tRises.setText("Belum ada kenaikan 0,5 °C atau lebih pada periode ini.");
         } else {
