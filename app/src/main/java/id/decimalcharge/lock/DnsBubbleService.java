@@ -69,6 +69,7 @@ public class DnsBubbleService extends Service {
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = sp.getInt("bx", dp(8));
         lp.y = sp.getInt("by", dp(240));
+        clampPos();
         bubble = new BubbleView(this);
         try {
             wm.addView(bubble, lp);
@@ -90,11 +91,16 @@ public class DnsBubbleService extends Service {
         if (bubble != null) bubble.invalidate();
     }
 
-    private void snap() {
+    // Posisi bebas: bubble tetap di tempat dilepas, hanya dijaga agar tidak keluar dari layar.
+    private void clampPos() {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int size = lp.width;
-        lp.x = (lp.x + size / 2 < dm.widthPixels / 2) ? dp(4) : dm.widthPixels - size - dp(4);
-        lp.y = Math.max(dp(24), Math.min(dm.heightPixels - size - dp(48), lp.y));
+        lp.x = Math.max(0, Math.min(dm.widthPixels - size, lp.x));
+        lp.y = Math.max(0, Math.min(dm.heightPixels - size, lp.y));
+    }
+
+    private void snap() {
+        clampPos();
         try { wm.updateViewLayout(bubble, lp); } catch (Throwable ignored) { }
         getSharedPreferences("app", MODE_PRIVATE).edit().putInt("bx", lp.x).putInt("by", lp.y).commit();
     }
