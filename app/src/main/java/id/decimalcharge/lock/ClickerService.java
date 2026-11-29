@@ -457,7 +457,7 @@ public class ClickerService extends AccessibilityService {
                         return true;
                     case MotionEvent.ACTION_UP:
                         getSharedPreferences("clk", Context.MODE_PRIVATE).edit()
-                            .putInt("cx", ctlLp.x).putInt("cy", ctlLp.y).apply();
+                            .putInt("cx", ctlLp.x).putInt("cy", ctlLp.y).commit();
                         return true;
                     default:
                         return true;

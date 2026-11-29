@@ -31,7 +31,7 @@ final class BatteryReader {
 
     private static void save(Context c) {
         c.getApplicationContext().getSharedPreferences("cal", Context.MODE_PRIVATE)
-            .edit().putFloat("full", (float) fullUah).apply();
+            .edit().putFloat("full", (float) fullUah).commit();
     }
 
     static synchronized BatteryReader read(Context c) {

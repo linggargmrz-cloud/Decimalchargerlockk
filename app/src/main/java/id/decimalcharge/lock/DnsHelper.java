@@ -30,7 +30,7 @@ final class DnsHelper {
     }
 
     static void saveHost(Context c, String h) {
-        c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putString("dns_host", h.trim()).apply();
+        c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putString("dns_host", h.trim()).commit();
     }
 
     // 0 = berhasil, 1 = izin belum ada, 2 = hostname kosong, 3 = gagal

@@ -189,7 +189,7 @@ class RotationPage extends Page {
 
     private void force(int so) {
         if (needPerm()) return;
-        a.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putInt("force", so).apply();
+        a.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putInt("force", so).commit();
         RotationService.apply(a, so);
         a.handler.postDelayed(a::refresh, 400);
     }

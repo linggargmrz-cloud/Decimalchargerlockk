@@ -94,7 +94,7 @@ class HomePage extends Page {
 
         pager.setListener(new RoomPager.Listener() {
             @Override public void onScroll(float pos) { updateIndicator(pos); }
-            @Override public void onSelected(int page) { a.prefs.edit().putInt("page", page).apply(); }
+            @Override public void onSelected(int page) { a.prefs.edit().putInt("page", page).commit(); }
         });
         tabs.addOnLayoutChangeListener((v, l, tp, r, bt, ol, ot, orr, ob) -> updateIndicator(pager.getPos()));
         pager.setPage(Math.max(0, Math.min(3, a.prefs.getInt("page", 0))), false);
@@ -156,7 +156,7 @@ class HomePage extends Page {
         root.addView(statusCard);
 
         toggleListener = (v, on) -> {
-            a.prefs.edit().putBoolean("auto", on).apply();
+            a.prefs.edit().putBoolean("auto", on).commit();
             Intent i = new Intent(a, ChargeService.class);
             if (on) a.startForegroundService(i); else a.stopService(i);
             a.handler.postDelayed(a::refresh, 500);
@@ -277,10 +277,10 @@ class HomePage extends Page {
                     a.handler.postDelayed(a::refresh, 500);
                     return;
                 }
-                a.prefs.edit().putBoolean("bubble", true).apply();
+                a.prefs.edit().putBoolean("bubble", true).commit();
                 a.startForegroundService(new Intent(a, DnsBubbleService.class));
             } else {
-                a.prefs.edit().putBoolean("bubble", false).apply();
+                a.prefs.edit().putBoolean("bubble", false).commit();
                 a.stopService(new Intent(a, DnsBubbleService.class));
             }
             a.handler.postDelayed(a::refresh, 600);
@@ -354,10 +354,10 @@ class HomePage extends Page {
                     a.handler.postDelayed(a::refresh, 500);
                     return;
                 }
-                a.prefs.edit().putBoolean("quota", true).apply();
+                a.prefs.edit().putBoolean("quota", true).commit();
                 a.startForegroundService(new Intent(a, QuotaService.class));
             } else {
-                a.prefs.edit().putBoolean("quota", false).apply();
+                a.prefs.edit().putBoolean("quota", false).commit();
                 a.stopService(new Intent(a, QuotaService.class));
             }
             a.handler.postDelayed(a::refresh, 600);

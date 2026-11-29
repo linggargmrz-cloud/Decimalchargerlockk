@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="app.xml"/>
+        <include domain="sharedpref" path="clk.xml"/>
+        <include domain="sharedpref" path="rot.xml"/>
+        <include domain="sharedpref" path="cal.xml"/>
+        <include domain="file" path="templog.csv"/>
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="app.xml"/>
+        <include domain="sharedpref" path="clk.xml"/>
+        <include domain="sharedpref" path="rot.xml"/>
+        <include domain="sharedpref" path="cal.xml"/>
+        <include domain="file" path="templog.csv"/>
+    </device-transfer>
+</data-extraction-rules>

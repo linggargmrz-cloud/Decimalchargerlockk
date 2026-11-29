@@ -96,7 +96,7 @@ public class DnsBubbleService extends Service {
         lp.x = (lp.x + size / 2 < dm.widthPixels / 2) ? dp(4) : dm.widthPixels - size - dp(4);
         lp.y = Math.max(dp(24), Math.min(dm.heightPixels - size - dp(48), lp.y));
         try { wm.updateViewLayout(bubble, lp); } catch (Throwable ignored) { }
-        getSharedPreferences("app", MODE_PRIVATE).edit().putInt("bx", lp.x).putInt("by", lp.y).apply();
+        getSharedPreferences("app", MODE_PRIVATE).edit().putInt("bx", lp.x).putInt("by", lp.y).commit();
     }
 
     private class BubbleView extends View {

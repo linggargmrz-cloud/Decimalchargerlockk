@@ -1,5 +1,7 @@
 package id.decimalcharge.lock;
 
+import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.provider.Settings;
 import android.text.Editable;
@@ -44,7 +46,7 @@ class ClickerPage extends Page {
         subText = text("", TXT2, 12, false);
         st.addView(subText);
         svcBtn = button(IconView.GEAR, "Aktifkan di Aksesibilitas", true,
-            v -> a.open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            v -> askAccess());
         st.addView(svcBtn);
         svcBtn2 = button(IconView.INFO, "Info Aplikasi (izinkan pengaturan terbatas)", false, v -> a.openAppInfo());
         st.addView(svcBtn2);
@@ -151,7 +153,7 @@ class ClickerPage extends Page {
         ClickerService s = ClickerService.instance;
         if (s == null && tell) {
             Toast.makeText(a, "Aktifkan dulu layanan aksesibilitas L-CORE Auto Clicker", Toast.LENGTH_LONG).show();
-            a.open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            askAccess();
         }
         return s;
     }
@@ -211,6 +213,28 @@ class ClickerPage extends Page {
         l.topMargin = dp(8);
         box.addView(e, l);
         return box;
+    }
+
+    /** Pengungkapan dan persetujuan sebelum membuka pengaturan Aksesibilitas, plus panduan "Setelan terbatas". */
+    private void askAccess() {
+        String msg = "Untuk apa: layanan ini dipakai HANYA untuk mengirim sentuhan (ketukan) di titik yang Anda atur sendiri di halaman Klik.\n\n"
+            + "Data: aplikasi TIDAK membaca isi layar, teks, kata sandi, atau aktivitas Anda, dan tidak mengirim data apa pun keluar dari HP.\n\n"
+            + "Anda bisa mematikannya kapan saja di Pengaturan > Aksesibilitas.\n\n"
+            + "Jika muncul \"Setelan terbatas\" (Android 13, aplikasi di luar Play Store):\n"
+            + "1. Ketuk Setuju lalu coba nyalakan layanan sekali (akan ditolak).\n"
+            + "2. Kembali ke sini, ketuk Info Aplikasi.\n"
+            + "3. Ketuk titik tiga di pojok kanan atas, pilih \"Izinkan setelan terbatas\".\n"
+            + "4. Buka lagi Aksesibilitas dan nyalakan L-CORE Auto Clicker.";
+        new AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Izin Aksesibilitas")
+            .setMessage(msg)
+            .setPositiveButton("Setuju, buka Aksesibilitas", (d, w) -> {
+                a.getSharedPreferences("clk", Context.MODE_PRIVATE).edit().putBoolean("consent", true).commit();
+                a.open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            })
+            .setNeutralButton("Info Aplikasi", (d, w) -> a.openAppInfo())
+            .setNegativeButton("Batal", null)
+            .show();
     }
 
     private boolean accessibilityEnabled() {

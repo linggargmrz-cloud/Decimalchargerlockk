@@ -50,17 +50,17 @@ public class RotationService extends Service {
 
     // ---- API untuk halaman ----
     static void apply(Context c, int so) {
-        c.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putBoolean("on", true).putInt("so", so).apply();
+        c.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putBoolean("on", true).putInt("so", so).commit();
         c.startForegroundService(new Intent(c, RotationService.class).setAction(ACTION_APPLY).putExtra("so", so));
     }
 
     static void off(Context c) {
-        c.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putBoolean("on", false).apply();
+        c.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putBoolean("on", false).commit();
         c.startForegroundService(new Intent(c, RotationService.class).setAction(ACTION_OFF));
     }
 
     static void bubble(Context c, boolean show) {
-        c.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putBoolean("bubble", show).apply();
+        c.getSharedPreferences("rot", Context.MODE_PRIVATE).edit().putBoolean("bubble", show).commit();
         c.startForegroundService(new Intent(c, RotationService.class).setAction(ACTION_BUBBLE).putExtra("on", show));
     }
 
@@ -185,10 +185,10 @@ public class RotationService extends Service {
     // ---- kontrol melayang ----
     private void choose(int so) {
         if (so == OFF) {
-            prefs().edit().putBoolean("on", false).apply();
+            prefs().edit().putBoolean("on", false).commit();
             removeOrientation();
         } else {
-            prefs().edit().putBoolean("on", true).putInt("so", so).apply();
+            prefs().edit().putBoolean("on", true).putInt("so", so).commit();
             setOrientation(so);
         }
         updateBubble();
@@ -293,7 +293,7 @@ public class RotationService extends Service {
                         panel.setVisibility(panel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
                         bubble.requestLayout();
                     } else {
-                        prefs().edit().putInt("bx", blp.x).putInt("by", blp.y).apply();
+                        prefs().edit().putInt("bx", blp.x).putInt("by", blp.y).commit();
                     }
                     return true;
                 default:

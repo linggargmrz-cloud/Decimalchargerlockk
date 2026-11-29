@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
 
     void setPeriod(int k) {
         period = k;
-        prefs.edit().putInt("tperiod2", k).apply();
+        prefs.edit().putInt("tperiod2", k).commit();
         home.styleTabs();
         history.styleTabs();
         history.loadTemp(true);
