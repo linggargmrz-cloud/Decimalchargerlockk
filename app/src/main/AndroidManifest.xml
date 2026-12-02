@@ -61,5 +61,8 @@
             <intent-filter><action android:name="android.service.dreams.DreamService"/></intent-filter>
             <meta-data android:name="android.service.dream" android:resource="@xml/dream_info"/>
         </service>
+        <activity android:name=".TouchTestActivity" android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
     </application>
 </manifest>
