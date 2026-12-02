@@ -222,7 +222,7 @@ class HistoryPage extends Page {
         a.home.chartHome.setData(list, from, now);
         chartHist.setData(list, from, now);
 
-        SimpleDateFormat tf = a.period >= 2 ? fmtDm : fmtHm;
+        SimpleDateFormat tf = fmtHm;
         double mx = -1e9, mn = 1e9, sum = 0;
         int cnt = 0;
         TempLog.Sample smx = null, smn = null;

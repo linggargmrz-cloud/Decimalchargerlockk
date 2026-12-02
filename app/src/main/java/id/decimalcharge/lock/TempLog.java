@@ -23,7 +23,6 @@ final class TempLog {
     }
 
     static volatile int rev = 0;
-    private static final long KEEP_MS = 7L * 24 * 3600 * 1000;
     private static final long KEEPALIVE_MS = 300000L;
     private static final long FUTURE_MS = 60000L;
     private static final List<Sample> cache = new ArrayList<>();
@@ -31,6 +30,17 @@ final class TempLog {
     private static boolean dirty = false;
     private static int appended = 0;
     private static long lastRewrite = 0;
+
+    // Awal hari ini (pukul 00.00 waktu HP). Catatan sebelum itu dibuang.
+    private static long dayStart(long now) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
 
     private static File file(Context c) {
         return new File(c.getApplicationContext().getFilesDir(), "templog.csv");
@@ -61,7 +71,7 @@ final class TempLog {
         File f = file(c);
         if (!f.exists()) return;
         long now = System.currentTimeMillis();
-        long cutoff = now - KEEP_MS;
+        long cutoff = dayStart(now);
         boolean bad = false;
         try (BufferedReader br = new BufferedReader(new FileReader(f))) {
             String ln;
@@ -69,7 +79,7 @@ final class TempLog {
             while ((ln = br.readLine()) != null) {
                 Sample s = parse(ln);
                 if (s == null) { bad = true; continue; }
-                if (s.t < cutoff) continue;
+                if (s.t < cutoff) { bad = true; continue; }
                 if (s.t > now + FUTURE_MS) { bad = true; continue; } // bertanggal masa depan: buang
                 if (s.t < prev) bad = true;
                 prev = Math.max(prev, s.t);
@@ -94,12 +104,16 @@ final class TempLog {
         if (removed) dirty = true;
     }
 
-    // Menghapus otomatis catatan yang sudah lebih dari 7 hari.
+    // Membersihkan otomatis semua catatan sebelum pukul 00.00 hari ini.
     private static void prune(long now) {
-        long cutoff = now - KEEP_MS;
+        long cutoff = dayStart(now);
         int k = 0;
         while (k < cache.size() && cache.get(k).t < cutoff) k++;
-        if (k > 0) cache.subList(0, k).clear();
+        if (k > 0) {
+            cache.subList(0, k).clear();
+            dirty = true;
+            rev++;
+        }
     }
 
     private static void rewrite(Context c, long now) {
@@ -130,7 +144,7 @@ final class TempLog {
         Sample s = new Sample(now, level10, temp, charging);
         cache.add(s);
         rev++;
-        // File ditulis ulang bila rusak, tiap 500 catatan, atau tiap satu jam (membuang yang lebih dari 7 hari).
+        // File ditulis ulang bila rusak, tiap 500 catatan, atau tiap satu jam (membuang catatan sebelum 00.00).
         if (dirty || ++appended >= 500 || now - lastRewrite > 3600000L) {
             appended = 0;
             rewrite(c, now);

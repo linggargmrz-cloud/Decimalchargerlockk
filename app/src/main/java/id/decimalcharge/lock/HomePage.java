@@ -30,7 +30,7 @@ class HomePage extends Page {
 
     private FrameLayout tabs;
     private View indicator;
-    private final TextView[] tabViews = new TextView[4];
+    private final TextView[] tabViews = new TextView[5];
 
     // Ruang Decimal
     private LinearLayout statusCard;
@@ -66,8 +66,8 @@ class HomePage extends Page {
         tabs.addView(indicator, ilp);
         LinearLayout tabRow = new LinearLayout(a);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] tabNames = {"Decimal", "DNS", "Rotasi", "Klik"};
-        for (int i = 0; i < 4; i++) {
+        String[] tabNames = {"Decimal", "DNS", "Rotasi", "Klik", "T-Sensor"};
+        for (int i = 0; i < 5; i++) {
             tabViews[i] = tab(tabNames[i], i);
             tabRow.addView(tabViews[i], lpw(0, MATCH, 1f));
         }
@@ -87,6 +87,7 @@ class HomePage extends Page {
         pager.addView(sv1, new FrameLayout.LayoutParams(MATCH, MATCH));
         pager.addView(a.rotation.build(), new FrameLayout.LayoutParams(MATCH, MATCH));
         pager.addView(a.clicker.build(), new FrameLayout.LayoutParams(MATCH, MATCH));
+        pager.addView(a.tsensor.build(), new FrameLayout.LayoutParams(MATCH, MATCH));
         col.addView(pager, lpw(MATCH, 0, 1f));
 
         buildDecimalRoom(c0);
@@ -97,29 +98,29 @@ class HomePage extends Page {
             @Override public void onSelected(int page) { a.prefs.edit().putInt("page", page).commit(); }
         });
         tabs.addOnLayoutChangeListener((v, l, tp, r, bt, ol, ot, orr, ob) -> updateIndicator(pager.getPos()));
-        pager.setPage(Math.max(0, Math.min(3, a.prefs.getInt("page", 0))), false);
+        pager.setPage(Math.max(0, Math.min(4, a.prefs.getInt("page", 0))), false);
         return col;
     }
 
     private TextView tab(String label, final int idx) {
-        TextView t = text(label, TXT3, 13, true);
+        TextView t = text(label, TXT3, 12, true);
         t.setGravity(Gravity.CENTER);
         t.setOnClickListener(v -> pager.setPage(idx, true));
         return t;
     }
 
     private void updateIndicator(float pos) {
-        if (tabs == null || indicator == null || tabViews[3] == null) return;
+        if (tabs == null || indicator == null || tabViews[4] == null) return;
         int w = tabs.getWidth();
         if (w <= 0) return;
-        int iw = (w - dp(8)) / 4;
+        int iw = (w - dp(8)) / 5;
         FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) indicator.getLayoutParams();
         if (l.width != iw) {
             l.width = iw;
             indicator.setLayoutParams(l);
         }
         indicator.setTranslationX(dp(4) + pos * iw);
-        for (int i = 0; i < 4; i++) tabViews[i].setTextColor(Math.abs(pos - i) < 0.5f ? TXT : TXT3);
+        for (int i = 0; i < 5; i++) tabViews[i].setTextColor(Math.abs(pos - i) < 0.5f ? TXT : TXT3);
     }
 
     // ===================== RUANG DECIMAL =====================
@@ -428,6 +429,7 @@ class HomePage extends Page {
         int cd = ClickerService.instance == null ? GRAY
             : (ClickerService.state == ClickerService.RUNNING ? GREEN : B_BLUE);
         tabViews[3].setText(tabLabel("Klik", cd));
+        tabViews[4].setText(tabLabel("T-Sensor", B_BLUE));
     }
 
     private void refreshDns() {

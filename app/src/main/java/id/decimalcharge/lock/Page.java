@@ -61,19 +61,19 @@ abstract class Page {
 
     String f1(double v) { return ui.f1(v); }
 
-    // Tombol pilihan periode (1 jam, 6 jam, 24 jam, 7 hari)
+    // Tombol pilihan periode (1 jam, 6 jam, 24 jam)
     LinearLayout periodRow(final TextView[] store) {
         LinearLayout pr = new LinearLayout(a);
         pr.setOrientation(LinearLayout.HORIZONTAL);
         pr.setPadding(0, dp(12), 0, 0);
-        String[] names = {"1 jam", "6 jam", "24 jam", "7 hari"};
-        for (int k = 0; k < 4; k++) {
+        String[] names = {"1 jam", "6 jam", "24 jam"};
+        for (int k = 0; k < 3; k++) {
             final int kk = k;
             TextView pb = text(names[k], TXT2, 12, true);
             pb.setGravity(Gravity.CENTER);
             pb.setOnClickListener(v -> a.setPeriod(kk));
             LinearLayout.LayoutParams plp = lpw(0, dp(36), 1f);
-            plp.rightMargin = k < 3 ? dp(6) : 0;
+            plp.rightMargin = k < 2 ? dp(6) : 0;
             pr.addView(pb, plp);
             store[k] = pb;
         }
@@ -81,7 +81,7 @@ abstract class Page {
     }
 
     void styleArr(TextView[] arr) {
-        for (int k = 0; k < 4; k++) {
+        for (int k = 0; k < 3; k++) {
             if (arr[k] == null) continue;
             boolean sel = k == a.period;
             arr[k].setBackground(sel ? gradBox(new int[]{BLUE, BLUE2}, 0xFF7DB2FF, 12)

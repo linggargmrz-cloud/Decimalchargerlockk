@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     AboutPage about;
     RotationPage rotation;
     ClickerPage clicker;
+    TSensorPage tsensor;
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() { refresh(); handler.postDelayed(this, 2000); }
@@ -66,7 +67,7 @@ public class MainActivity extends Activity {
         ui = new Ui(this);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         period = prefs.getInt("tperiod2", 1);
-        if (period < 0 || period > 3) period = 1;
+        if (period < 0 || period > 2) period = 1;
 
         home = new HomePage(this);
         history = new HistoryPage(this);
@@ -74,6 +75,7 @@ public class MainActivity extends Activity {
         about = new AboutPage(this);
         rotation = new RotationPage(this);
         clicker = new ClickerPage(this);
+        tsensor = new TSensorPage(this);
 
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
@@ -230,6 +232,7 @@ public class MainActivity extends Activity {
         history.refresh();
         rotation.refresh();
         clicker.refresh();
+        tsensor.refresh();
     }
 
     @SuppressWarnings("deprecation")

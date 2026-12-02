@@ -49,7 +49,7 @@ class SettingsPage extends Page {
 
         LinearLayout data = card();
         data.addView(header(IconView.CHART, "Data"));
-        TextView dt = text("Riwayat suhu dan baterai disimpan di HP selama 7 hari.", TXT3, 12, false);
+        TextView dt = text("Riwayat suhu dan baterai disimpan di HP dan dibersihkan otomatis setiap pukul 00.00.", TXT3, 12, false);
         dt.setPadding(0, dp(8), 0, 0);
         data.addView(dt);
         data.addView(button(-1, "Hapus Riwayat Suhu & Baterai", false, v ->
